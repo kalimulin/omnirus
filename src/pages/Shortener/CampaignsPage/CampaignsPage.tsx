@@ -24,6 +24,10 @@ import {
   useDisclosure,
   VStack,
   useToast,
+  Menu,
+  MenuButton,
+  MenuList,
+  MenuItem,
 } from '@chakra-ui/react';
 import {
   SearchIcon,
@@ -41,6 +45,7 @@ import {
   fetchCampaignLinksSummary,
   createCampaign,
   updateCampaign,
+  deleteCampaign,
   isApiConfigured,
 } from '@/api/shortener';
 import { useAuth } from '@/auth/AuthContext';
@@ -241,9 +246,10 @@ function EditCampaignModal({
 interface CampaignCardProps {
   campaign: CampaignRow;
   onEdit: (campaign: CampaignRow, e: React.MouseEvent) => void;
+  onDelete: (campaign: CampaignRow, e: React.MouseEvent) => void;
 }
 
-function CampaignCard({ campaign, onEdit }: CampaignCardProps) {
+function CampaignCard({ campaign, onEdit, onDelete }: CampaignCardProps) {
   const navigate = useNavigate();
   const parsedDate = campaign.createdAt ? new Date(campaign.createdAt) : null;
   const formattedDate =
@@ -274,14 +280,74 @@ function CampaignCard({ campaign, onEdit }: CampaignCardProps) {
       >
         <Flex justify="space-between" align="flex-start" mb="4px">
           <Text className="campaigns-page__card-name">{campaign.name}</Text>
-          <IconButton
-            aria-label="Edit campaign"
-            icon={<EditIcon />}
-            size="xs"
-            variant="ghost"
-            className="campaigns-page__card-edit-btn"
-            onClick={(e) => onEdit(campaign, e)}
-          />
+          <Menu isLazy placement="bottom-end">
+            <MenuButton
+              as={IconButton}
+              aria-label="Действия с кампанией"
+              icon={
+                <Text fontSize="18px" lineHeight="1" color="var(--text-placeholder)">
+                  ⋯
+                </Text>
+              }
+              variant="ghost"
+              size="sm"
+              _hover={{
+                color: 'var(--primary)',
+                bg: 'var(--slate-50-alt)',
+              }}
+              onClick={(e: React.MouseEvent) => e.stopPropagation()}
+            />
+            <MenuList
+              bg="white"
+              border="1px solid"
+              borderColor="brand.60"
+              borderRadius="12px"
+              boxShadow="0 4px 20px rgba(18, 35, 63, 0.08)"
+              p="8px"
+              minW="220px"
+              zIndex={1000}
+              onClick={(e: React.MouseEvent) => e.stopPropagation()}
+            >
+              <MenuItem
+                borderRadius="8px"
+                h="44px"
+                px="12px"
+                color="brand.800"
+                fontSize="14px"
+                fontWeight="500"
+                bg="transparent"
+                _hover={{ bg: 'var(--primary-bg)' }}
+                _focus={{ bg: 'var(--primary-bg)' }}
+                onClick={(e) => onEdit(campaign, e)}
+              >
+                <Flex mr="12px" align="center" justify="center" color="brand.800">
+                  <EditIcon />
+                </Flex>
+                <Text fontSize="14px" fontWeight="500" color="brand.800">
+                  Редактировать
+                </Text>
+              </MenuItem>
+              <MenuItem
+                borderRadius="8px"
+                h="44px"
+                px="12px"
+                color="var(--error)"
+                fontSize="14px"
+                fontWeight="500"
+                bg="transparent"
+                _hover={{ bg: 'var(--primary-bg)' }}
+                _focus={{ bg: 'var(--primary-bg)' }}
+                onClick={(e) => onDelete(campaign, e)}
+              >
+                <Flex mr="12px" align="center" justify="center" color="var(--error)">
+                  <Text fontSize="18px" lineHeight="1">🗑</Text>
+                </Flex>
+                <Text fontSize="14px" fontWeight="500" color="var(--error)">
+                  Удалить
+                </Text>
+              </MenuItem>
+            </MenuList>
+          </Menu>
         </Flex>
         <Text className="campaigns-page__card-date">
           Создана: {formattedDate}
@@ -571,6 +637,31 @@ export default function CampaignsPage() {
     [onOpen],
   );
 
+  const handleDelete = useCallback(
+    async (campaign: CampaignRow, e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!window.confirm(`Удалить кампанию «${campaign.name}»?`)) return;
+      try {
+        await deleteCampaign(campaign.id);
+        setCampaigns((prev) => prev.filter((c) => c.id !== campaign.id));
+        toast({
+          title: 'Кампания удалена',
+          status: 'success',
+          duration: 4000,
+          isClosable: true,
+        });
+      } catch (err) {
+        toast({
+          title: `Не удалось удалить кампанию: ${(err as Error).message}`,
+          status: 'error',
+          duration: 4000,
+          isClosable: true,
+        });
+      }
+    },
+    [toast],
+  );
+
   const handleSave = async (updated: CampaignRow) => {
     const isNew = !editTarget;
 
@@ -780,6 +871,7 @@ export default function CampaignsPage() {
                   key={campaign.id}
                   campaign={campaign}
                   onEdit={handleEdit}
+                  onDelete={handleDelete}
                 />
               ))}
             </Box>

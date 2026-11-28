@@ -665,6 +665,12 @@ export const createCampaign = async (
   });
 };
 
+export const deleteCampaign = async (id: string): Promise<void> => {
+  await request<void>(`/campaigns/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+};
+
 export interface UpdateCampaignInput {
   name?: string;
   description?: string;
