@@ -32,7 +32,16 @@ export default defineConfig(({ mode }) => {
     },
     base: publicBase(),
     build: {
-      outDir: 'dist'
+      outDir: 'dist',
+      chunkSizeWarningLimit: 500,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom'],
+            'router-vendor': ['react-router-dom']
+          }
+        }
+      }
     },
     resolve: {
       alias: {
