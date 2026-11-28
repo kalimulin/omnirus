@@ -16,7 +16,11 @@ import {
 import { useState, useEffect } from 'react';
 
 import { getQrCode } from '@/api/shortenerPublic';
+import { isHttpsUrl } from '@/utils/urlSafety';
 import type { QrModalProps } from '@/types/shortener';
+
+const isSafeQrImageUrl = (value: string): boolean =>
+  isHttpsUrl(value) || value.startsWith('data:image/');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -84,6 +88,11 @@ export function QrModal({ shortUrl, shortcut, onClose }: QrModalProps) {
       try {
         const data = await getQrCode(shortcut);
         if (!cancelled) {
+          if (!data.qrImageUrl || !isSafeQrImageUrl(data.qrImageUrl)) {
+            setLoadError(true);
+            setLoading(false);
+            return;
+          }
           setQrImageUrl(data.qrImageUrl);
           setLoading(false);
         }
@@ -101,11 +110,11 @@ export function QrModal({ shortUrl, shortcut, onClose }: QrModalProps) {
   }, [shortcut]);
 
   const doDownload = async (ext: 'png' | 'svg') => {
-    if (!qrImageUrl) return;
+    if (!qrImageUrl || !isSafeQrImageUrl(qrImageUrl)) return;
     const filename = `qr-${shortcut}.${ext}`;
     setIsDownloading(true);
     try {
-      if (qrImageUrl.startsWith('data:')) {
+      if (qrImageUrl.startsWith('data:image/')) {
         triggerDownload(qrImageUrl, filename);
       } else {
         const res = await fetch(qrImageUrl);

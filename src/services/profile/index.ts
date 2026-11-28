@@ -3,10 +3,10 @@ import {
   deleteMyProfile,
   fetchCustomerProfileConfig,
   fetchMyProfile,
-  getStoredAccessToken,
   saveCustomerProfileConfig,
   updateMyProfile
 } from '@/api/profile';
+import { hasAuthSessionCookie } from '@/auth/authCookies';
 import { loginUserCenter } from '@/api/userCenter';
 import type {
   ChangePasswordPayload,
@@ -49,11 +49,11 @@ export const profileService = {
       throw new ProfileError('Не удалось загрузить данные профиля');
     }
 
-    const token = options.token || getStoredAccessToken();
+    const token = options.token;
     const saved = sessionStorage.getItem(PROFILE_STORAGE_KEY);
     const cached: Partial<UserProfile> = saved ? JSON.parse(saved) : {};
 
-    if (token) {
+    if (token || hasAuthSessionCookie()) {
       try {
         const [apiProfile, basisSettings] = await Promise.all([
           fetchMyProfile(token, options.projectId).catch(() => null),
@@ -132,8 +132,8 @@ export const profileService = {
       );
     }
 
-    const token = options.token || getStoredAccessToken();
-    if (token) {
+    const token = options.token;
+    if (token || hasAuthSessionCookie()) {
       try {
         await updateMyProfile(
           {
@@ -184,8 +184,7 @@ export const profileService = {
       return;
     }
 
-    const token = getStoredAccessToken();
-    if (token && username) {
+    if (hasAuthSessionCookie() && username) {
       try {
         await loginUserCenter(username, current);
         return;
@@ -212,7 +211,7 @@ export const profileService = {
       throw new ProfileError('При изменении пароля произошла ошибка');
     }
 
-    const token = options.token || getStoredAccessToken();
+    const token = options.token;
     if (token && payload?.oldPassword && payload?.newPassword) {
       try {
         await changeUserPassword(payload, token, options.projectId);
@@ -245,7 +244,7 @@ export const profileService = {
       throw new ProfileError('Не удалось удалить аккаунт');
     }
 
-    const token = options.token || getStoredAccessToken();
+    const token = options.token;
     await deleteMyProfile(keepShortcuts, token);
   }
 };

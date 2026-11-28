@@ -25,6 +25,7 @@ describe('profile API and service', () => {
     vi.stubGlobal('fetch', vi.fn());
     sessionStorage.clear();
     localStorage.clear();
+    document.cookie = 'omni_session=1; Path=/';
   });
 
   afterEach(() => {
@@ -32,6 +33,7 @@ describe('profile API and service', () => {
     vi.unstubAllGlobals();
     sessionStorage.clear();
     localStorage.clear();
+    document.cookie = 'omni_session=; Max-Age=0; Path=/';
   });
 
   test('parseJwtPayload извлекает sub из валидного JWT токена', () => {
@@ -77,7 +79,6 @@ describe('profile API and service', () => {
       expect.objectContaining({
         method: 'GET',
         headers: expect.objectContaining({
-          Authorization: `Bearer ${MOCK_TOKEN_WITH_ALL}`
         })
       })
     );
@@ -118,7 +119,6 @@ describe('profile API and service', () => {
       expect.objectContaining({
         method: 'PATCH',
         headers: expect.objectContaining({
-          Authorization: `Bearer ${MOCK_TOKEN_WITH_ALL}`,
           'Content-Type': 'application/json'
         }),
         body: JSON.stringify({
@@ -186,10 +186,7 @@ describe('profile API and service', () => {
   });
 
   test('profileService.loadProfile загружает профиль из API при наличии токена', async () => {
-    localStorage.setItem(
-      'usercenter_auth',
-      JSON.stringify({ accessToken: MOCK_TOKEN_WITH_ALL, tokenType: 'bearer' })
-    );
+    document.cookie = `omni_access_token=${MOCK_TOKEN_WITH_ALL}; Path=/`;
 
     (fetch as Mock).mockImplementation(() =>
       Promise.resolve({
@@ -224,10 +221,7 @@ describe('profile API and service', () => {
   });
 
   test('profileService.loadProfile возвращает рабочий email из профиля', async () => {
-    localStorage.setItem(
-      'usercenter_auth',
-      JSON.stringify({ accessToken: MOCK_TOKEN_WITH_ALL, tokenType: 'bearer' })
-    );
+    document.cookie = `omni_access_token=${MOCK_TOKEN_WITH_ALL}; Path=/`;
 
     (fetch as Mock).mockImplementation(() =>
       Promise.resolve({
@@ -270,10 +264,7 @@ describe('profile API and service', () => {
       })
     );
 
-    localStorage.setItem(
-      'usercenter_auth',
-      JSON.stringify({ accessToken: MOCK_TOKEN_WITH_ALL, tokenType: 'bearer' })
-    );
+    document.cookie = `omni_access_token=${MOCK_TOKEN_WITH_ALL}; Path=/`;
 
     (fetch as Mock).mockResolvedValueOnce({
       ok: false,

@@ -28,6 +28,14 @@ export const validateUrlFormat = (input: string): ValidationResult => {
       };
     }
 
+    if (!urlObj.host || urlObj.username || urlObj.password) {
+      return {
+        valid: false,
+        message: 'Некорректный URL. Проверьте формат адреса.',
+        type: 'invalid',
+      };
+    }
+
     return { valid: true, message: '', type: '', url: trimmed };
   } catch {
     return {

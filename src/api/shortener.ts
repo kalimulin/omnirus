@@ -1,5 +1,4 @@
 import {
-  getShortenerAccessToken,
   getShortenerCoreBaseUrl,
   getShortenerOrigin,
   isShortenerApiConfigured,
@@ -171,15 +170,11 @@ const toStatistics = (raw?: ApiStatistics): LinkStatistics => {
   };
 };
 
-const authHeaders = (): Record<string, string> => {
-  const token = getShortenerAccessToken();
-  if (!token) {
-    throw new Error('Токен авторизации отсутствует');
-  }
+const isAbsoluteUrl = (value: string): boolean => /^https?:\/\//i.test(value);
 
+const authHeaders = (): Record<string, string> => {
   return {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
   };
 };
 
@@ -218,8 +213,10 @@ async function request<T>(
   init?: RequestInit,
   options?: { allowNotFound?: boolean },
 ): Promise<T> {
-  const response = await fetch(`${getShortenerCoreBaseUrl()}${path}`, {
+  const baseUrl = getShortenerCoreBaseUrl();
+  const response = await fetch(`${baseUrl}${path}`, {
     ...init,
+    ...(isAbsoluteUrl(baseUrl) ? { credentials: 'include' } : {}),
     headers: { ...authHeaders(), ...(init?.headers || {}) },
   });
 

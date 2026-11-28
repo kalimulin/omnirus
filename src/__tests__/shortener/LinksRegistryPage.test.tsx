@@ -670,7 +670,6 @@ describe('LinksRegistryPage — авторизованный режим API', ()
 
     const expectedHeaders = {
       'Content-Type': 'application/json',
-      Authorization: 'Bearer cabinet-jwt-token'
     };
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -987,7 +986,6 @@ describe('LinksRegistryPage — авторизованный режим API', ()
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: 'Bearer cabinet-jwt-token'
         },
         body: JSON.stringify({ status: 'inactive' })
       })

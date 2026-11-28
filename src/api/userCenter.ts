@@ -1,5 +1,4 @@
 import { getApiBaseUrl } from '@/api/shortenerConfig';
-import { getAccessTokenCookie } from '@/auth/authCookies';
 import type {
   UserCenterCreateSuccess,
   UserCenterLoginSuccess,
@@ -352,20 +351,15 @@ async function getProjectUsersPage(
   page: number,
   signal?: AbortSignal
 ): Promise<{ users: ProjectUser[]; total: number }> {
-  const token = getAccessTokenCookie();
-  if (!token) {
-    throw new Error('Токен авторизации не найден.');
-  }
-
   const baseUrl = getAuthBaseUrl();
   const response = await fetch(
     `${baseUrl}/users?page=${page}&perPage=${PROJECT_USERS_PER_PAGE}`,
     {
       method: 'GET',
       headers: {
-        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
+      credentials: 'include',
       ...(signal ? { signal } : {})
     }
   );

@@ -14,17 +14,23 @@ export function getAuthRedirectPath(state: unknown): string {
     ROUTES.registration,
     ROUTES.about
   ];
+  if (typeof pathname !== 'string') return ROUTES.home;
+
+  const normalized = pathname.replace(/\\/g, '/');
   if (
-    typeof pathname !== 'string' ||
-    !pathname.startsWith('/') ||
-    pathname.startsWith('//') ||
-    pathname.startsWith('/\\') ||
-    authRoutes.includes(pathname)
+    !normalized.startsWith('/') ||
+    normalized.startsWith('//') ||
+    /\/\//.test(normalized) ||
+    /[?#]/.test(normalized) ||
+    authRoutes.includes(normalized)
   ) {
     return ROUTES.home;
   }
 
   const search = typeof from.search === 'string' ? from.search : '';
   const hash = typeof from.hash === 'string' ? from.hash : '';
-  return `${pathname}${search}${hash}`;
+  if (search && !search.startsWith('?')) return ROUTES.home;
+  if (hash && !hash.startsWith('#')) return ROUTES.home;
+
+  return `${normalized}${search}${hash}`;
 }

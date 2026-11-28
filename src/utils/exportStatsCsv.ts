@@ -1,3 +1,4 @@
+import { sanitizeFilename } from '@/utils/urlSafety';
 import type { StatCard, DailyDataPoint } from '@/types/shortener';
 
 const DELIMITER = ';';
@@ -54,6 +55,7 @@ const triggerDownload = (content: string, filename: string): void => {
 };
 
 export function exportStatsCsv(input: ExportStatsInput): void {
-  const filename = `stats-${input.shortUrl.replace(/[^a-zA-Z0-9]/g, '-')}.csv`;
+  const rawName = `stats-${input.shortUrl}`;
+  const filename = `${sanitizeFilename(rawName, 100)}.csv`;
   triggerDownload(buildReport(input), filename);
 }

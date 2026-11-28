@@ -26,7 +26,8 @@ describe('auth cookies', () => {
       login: 'user+test@example.com',
       accountId: 'account-123'
     });
-    expect(getAccessTokenCookie()).toBe('secret-token');
+    // Токен авторизации больше не хранится в JS-доступной cookie (перенесён в HttpOnly)
+    expect(getAccessTokenCookie()).toBeNull();
   });
 
   test('stores and reads firstName and lastName when provided', () => {
@@ -99,6 +100,7 @@ describe('auth cookies', () => {
       login: 'user+test@example.com',
       accountId: null
     });
-    expect(getAccessTokenCookie()).toBe('secret-token');
+    // Токен авторизации не читается из JS-accessible cookie
+    expect(getAccessTokenCookie()).toBeNull();
   });
 });

@@ -54,24 +54,38 @@ export async function apiRequest<TResponse, TBody = unknown>(
     ...headers
   };
 
-  const response = await fetch(finalUrl, {
-    method,
-    headers: finalHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    ...rest
-  });
+  const controller = new AbortController();
+  const timeoutMs = 30_000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  let data: unknown;
-  const contentType = response.headers.get('content-type');
-  if (contentType && contentType.includes('application/json')) {
-    data = await response.json().catch(() => null);
-  } else {
-    data = await response.text().catch(() => null);
+  try {
+    const response = await fetch(finalUrl, {
+      method,
+      headers: finalHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+      ...rest
+    });
+
+    let data: unknown;
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      data = await response.json().catch(() => null);
+    } else {
+      data = await response.text().catch(() => null);
+    }
+
+    if (!response.ok) {
+      throw new ApiError(response.status, response.statusText, data);
+    }
+
+    return data as TResponse;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ApiError(408, 'Request timed out', null);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-
-  if (!response.ok) {
-    throw new ApiError(response.status, response.statusText, data);
-  }
-
-  return data as TResponse;
 }

@@ -1,4 +1,4 @@
-import { getAccessTokenCookie } from '@/auth/authCookies';
+import { hasAuthSessionCookie } from '@/auth/authCookies';
 
 export const DEFAULT_API_BASE_URL = '/api';
 
@@ -38,16 +38,9 @@ export const getShortenerOrigin = (): string => {
 };
 
 export const getShortenerAccessToken = (): string => {
-  const cookieToken = getAccessTokenCookie()?.trim();
-  if (cookieToken) {
-    return cookieToken;
-  }
-
-  const demoToken = (
-    import.meta.env.VITE_SHORTENER_DEMO_TOKEN as string | undefined
-  )?.trim();
+  const demoToken = (import.meta.env.VITE_SHORTENER_DEMO_TOKEN as string | undefined)?.trim();
   return demoToken || '';
 };
 
 export const isShortenerApiConfigured = (): boolean =>
-  Boolean(getShortenerAccessToken());
+  Boolean(getShortenerAccessToken()) || hasAuthSessionCookie();

@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src')
+        '@': path.resolve(import.meta.dirname, './src')
       }
     },
     test: {
@@ -62,10 +62,7 @@ export default defineConfig(({ mode }) => {
         ]
       },
       alias: {
-        '\\.(jpg|jpeg|png|gif|svg|webp)$': path.resolve(
-          __dirname,
-          './src/test/__mocks__/fileMock.ts'
-        )
+        '\\.(jpg|jpeg|png|gif|svg|webp)$': path.resolve(import.meta.dirname, './src/test/__mocks__/fileMock.ts')
       }
     },
     optimizeDeps: {

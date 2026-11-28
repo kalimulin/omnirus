@@ -2,24 +2,13 @@ import { getApiBaseUrl } from '@/api/shortenerConfig';
 import { getAccessTokenCookie } from '@/auth/authCookies';
 import type { ChangePasswordPayload, UserLimits } from '@/types/profile';
 
-const AUTH_STORAGE_KEY = 'usercenter_auth';
-
 export const getUserCenterBaseUrl = (): string => {
   const url = import.meta.env.VITE_USERCENTER_BASE_URL?.trim();
   return (url || getApiBaseUrl()).replace(/\/$/, '');
 };
 
 export const getStoredAccessToken = (): string | undefined => {
-  const fromCookie = getAccessTokenCookie();
-  if (fromCookie?.trim()) return fromCookie.trim();
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw) as { accessToken?: string };
-    return parsed.accessToken?.trim() || undefined;
-  } catch {
-    return undefined;
-  }
+  return getAccessTokenCookie()?.trim();
 };
 
 function decodeBase64(str: string): string {
@@ -160,9 +149,8 @@ const buildHeaders = (
     headers['Content-Type'] = contentType;
   }
 
-  const effectiveToken = token || getStoredAccessToken();
-  if (effectiveToken) {
-    headers['Authorization'] = `Bearer ${effectiveToken}`;
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
   return headers;
@@ -176,13 +164,11 @@ export async function fetchMyProfile(
   _projectId?: string
 ): Promise<ApiProfileData | null> {
   const baseUrl = getUserCenterBaseUrl();
-  const effectiveToken = token || getStoredAccessToken();
-  if (!effectiveToken) return null;
 
   try {
     const response = await fetch(`${baseUrl}/profile`, {
       method: 'GET',
-      headers: buildHeaders(effectiveToken, '')
+      headers: buildHeaders(token, '')
     });
 
     if (response.status === 404) {
@@ -228,13 +214,11 @@ export async function fetchUserLimits(
   token?: string
 ): Promise<UserLimits | null> {
   const baseUrl = getUserCenterBaseUrl();
-  const effectiveToken = token || getStoredAccessToken();
-  if (!effectiveToken) return null;
 
   try {
     const response = await fetch(`${baseUrl}/profile/limits`, {
       method: 'GET',
-      headers: buildHeaders(effectiveToken, '')
+      headers: buildHeaders(token, '')
     });
 
     if (response.ok) {
@@ -265,7 +249,7 @@ export async function updateMyProfile(
   _projectId?: string
 ): Promise<{ profileId?: string }> {
   const baseUrl = getUserCenterBaseUrl();
-  const effectiveToken = token || getStoredAccessToken();
+  const effectiveToken = token;
 
   const body: Record<string, unknown> = {};
   if (data.firstName !== undefined) body.firstName = data.firstName;
@@ -332,8 +316,7 @@ export async function fetchCustomerProfileConfig(
   token?: string,
   _projectId?: string
 ): Promise<Record<string, unknown> | null> {
-  const effectiveToken = token || getStoredAccessToken();
-  if (!effectiveToken) return null;
+  const effectiveToken = token;
 
   const baseUrl = getUserCenterBaseUrl();
   try {
@@ -358,8 +341,7 @@ export async function saveCustomerProfileConfig(
   token?: string,
   _projectId?: string
 ): Promise<void> {
-  const effectiveToken = token || getStoredAccessToken();
-  if (!effectiveToken) return;
+  const effectiveToken = token;
 
   const baseUrl = getUserCenterBaseUrl();
   try {
@@ -380,7 +362,7 @@ export async function deleteMyProfile(
   keepShortcuts = false,
   token?: string
 ): Promise<{ success: boolean; message?: string }> {
-  const effectiveToken = token || getStoredAccessToken();
+  const effectiveToken = token;
   if (!effectiveToken) {
     throw new Error('Требуется авторизация');
   }

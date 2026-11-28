@@ -53,17 +53,28 @@ describe('shortener API (единый PHP REST API управления ссыл
     expect(isApiConfigured()).toBe(true);
   });
 
-  test('не отправляет запрос с пустым Bearer-токеном и выбрасывает понятную ошибку', async () => {
+  test('авторизованные запросы не зависят от JS-доступного токена (cookie-аутентификация)', async () => {
     vi.stubEnv('VITE_SHORTENER_DEMO_TOKEN', '');
     clearAuthCookies();
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [], meta: { total: 0 } })
+    });
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(fetchLinks()).rejects.toThrow('Токен авторизации отсутствует');
-    expect(fetchMock).not.toHaveBeenCalled();
+    const links = await fetchLinks();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/shortcuts'),
+      expect.anything()
+    );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init?.headers).toEqual(expect.not.objectContaining({ Authorization: expect.anything() }));
+    expect(links).toEqual([]);
   });
 
-  test('createLink вызывает POST /api/shortcuts с Bearer-токеном в camelCase', async () => {
+  test('createLink вызывает POST /api/shortcuts с camelCase телом', async () => {
     saveAuthCookies({
       userId: 'user-1',
       login: 'tester@example.ru',
@@ -99,7 +110,6 @@ describe('shortener API (единый PHP REST API управления ссыл
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: 'Bearer jwt-token-123'
         },
         body: JSON.stringify({
           title: 'Промо-пост',
@@ -196,7 +206,6 @@ describe('shortener API (единый PHP REST API управления ссыл
 
     const expectedHeaders = {
       'Content-Type': 'application/json',
-      Authorization: 'Bearer jwt-token-xyz'
     };
 
     expect(fetchMock).toHaveBeenNthCalledWith(

@@ -2,7 +2,6 @@ import {
   getShortenerCoreBaseUrl,
   getShortenerExternalBaseUrl,
 } from '@/api/shortenerConfig';
-import { getAccessTokenCookie } from '@/auth/authCookies';
 import type { LinkData, UrlSafetyData, QrCodeData } from '@/types/shortener';
 
 export const SHORTENER_API_BASE_URL = getShortenerExternalBaseUrl();
@@ -144,18 +143,11 @@ export const claimShortcut = async (
   shortcutCode: string,
   _projectId?: string,
 ): Promise<void> => {
-  const accessToken = getAccessTokenCookie();
-  if (!accessToken) {
-    throw new Error('Токен авторизации отсутствует');
-  }
-
   const response = await fetch(
     `${getShortenerCoreBaseUrl()}/shortcuts/${encodeURIComponent(shortcutCode)}/claim`,
     {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
+      credentials: 'include',
     },
   );
 

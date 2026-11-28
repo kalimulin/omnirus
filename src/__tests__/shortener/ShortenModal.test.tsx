@@ -278,7 +278,6 @@ describe('ShortenModal', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: 'Bearer modal-jwt-token'
         },
         body: JSON.stringify({
           title: 'Пост в Telegram',

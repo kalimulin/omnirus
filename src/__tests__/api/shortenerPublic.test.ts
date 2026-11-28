@@ -153,7 +153,7 @@ describe('shortenerPublic API', () => {
     expect(qrData.qrImageUrl).toBe('/api/public/qr/3a0alc/image');
   });
 
-  test('claimShortcut отправляет POST на /api/shortcuts/{code}/claim с Bearer-токеном', async () => {
+  test('claimShortcut отправляет POST на /api/shortcuts/{code}/claim (cookie-аутентификация)', async () => {
     saveAuthCookies({
       userId: 'user-1',
       login: 'tester@example.ru',
@@ -170,12 +170,11 @@ describe('shortenerPublic API', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/shortcuts/3a0alc/claim',
-      {
+      expect.objectContaining({
         method: 'POST',
-        headers: {
-          Authorization: 'Bearer claim-jwt-token'
-        }
-      }
+        credentials: 'include'
+      })
     );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
   });
 });

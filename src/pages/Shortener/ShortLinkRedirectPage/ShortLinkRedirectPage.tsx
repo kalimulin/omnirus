@@ -8,6 +8,7 @@ import {
   type LinkErrorType
 } from '@/components/shortener/LinkErrorScreen/LinkErrorScreen';
 import { fetchLinks } from '@/api/shortener';
+import { isSafeWebUrl } from '@/utils/urlSafety';
 import type { LinkRow } from '@/types/shortener';
 
 function findMatchingLink(
@@ -83,7 +84,7 @@ export default function ShortLinkRedirectPage() {
         (matched.status as string) === 'inactive'
       ) {
         const reserve = matched.reserveUrl?.trim();
-        if (reserve) {
+        if (reserve && isSafeWebUrl(reserve)) {
           window.location.replace(reserve);
           return;
         }
@@ -94,7 +95,7 @@ export default function ShortLinkRedirectPage() {
 
       // 6. Ссылка активна -> редирект на целевой URL
       const target = matched.targetUrl?.trim();
-      if (target) {
+      if (target && isSafeWebUrl(target)) {
         window.location.replace(target);
         return;
       }

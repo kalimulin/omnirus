@@ -4,13 +4,15 @@ const COOKIE_NAMES = {
   userId: 'omni_user_id',
   login: 'omni_login',
   accountId: 'omni_account_id',
-  accessToken: 'omni_access_token',
+  session: 'omni_session',
   firstName: 'omni_first_name',
   lastName: 'omni_last_name'
 } as const;
 
 const cookieAttributes = (): string =>
   `Path=/; SameSite=Strict${window.location.protocol === 'https:' ? '; Secure' : ''}`;
+
+const SESSION_COOKIE_VALUE = '1';
 
 function readCookie(name: string): string | null {
   const prefix = `${name}=`;
@@ -29,7 +31,12 @@ function clearCookie(name: string): void {
   document.cookie = `${name}=; Max-Age=0; ${cookieAttributes()}`;
 }
 
+export function hasAuthSessionCookie(): boolean {
+  return readCookie(COOKIE_NAMES.session) === SESSION_COOKIE_VALUE;
+}
+
 export function saveAuthCookies(auth: AuthCredentials): void {
+  writeCookie(COOKIE_NAMES.session, SESSION_COOKIE_VALUE);
   writeCookie(COOKIE_NAMES.userId, auth.userId);
   writeCookie(COOKIE_NAMES.login, auth.login);
   if (auth.accountId) {
@@ -37,7 +44,6 @@ export function saveAuthCookies(auth: AuthCredentials): void {
   } else {
     clearCookie(COOKIE_NAMES.accountId);
   }
-  writeCookie(COOKIE_NAMES.accessToken, auth.accessToken);
   if (auth.firstName) {
     writeCookie(COOKIE_NAMES.firstName, auth.firstName);
   } else {
@@ -81,11 +87,10 @@ export function readAuthCookies(): AuthState | null {
   const userId = readCookie(COOKIE_NAMES.userId);
   const login = readCookie(COOKIE_NAMES.login);
   const accountId = readCookie(COOKIE_NAMES.accountId);
-  const accessToken = readCookie(COOKIE_NAMES.accessToken);
   const firstName = readCookie(COOKIE_NAMES.firstName);
   const lastName = readCookie(COOKIE_NAMES.lastName);
 
-  if (!userId || !login || !accessToken) return null;
+  if (!userId || !login || !hasAuthSessionCookie()) return null;
 
   const result: AuthState = { userId, login, accountId: accountId ?? null };
   if (firstName) {
@@ -98,7 +103,7 @@ export function readAuthCookies(): AuthState | null {
 }
 
 export function getAccessTokenCookie(): string | null {
-  return readCookie(COOKIE_NAMES.accessToken);
+  return null;
 }
 
 export function getAccountIdCookie(): string | null {
@@ -106,5 +111,10 @@ export function getAccountIdCookie(): string | null {
 }
 
 export function clearAuthCookies(): void {
-  Object.values(COOKIE_NAMES).forEach(clearCookie);
+  clearCookie(COOKIE_NAMES.session);
+  clearCookie(COOKIE_NAMES.userId);
+  clearCookie(COOKIE_NAMES.login);
+  clearCookie(COOKIE_NAMES.accountId);
+  clearCookie(COOKIE_NAMES.firstName);
+  clearCookie(COOKIE_NAMES.lastName);
 }
